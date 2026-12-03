@@ -1,4 +1,5 @@
 import { INTENSITIES, MUSCLE_GROUPS, createId } from "./data.js";
+import { actualWorkouts } from "./records.js";
 
 function localDateKey(date = new Date()) {
   const year = date.getFullYear();
@@ -33,7 +34,7 @@ export function isExerciseAvailable(exercise, equipment) {
 export function getExerciseHistory(exerciseId, workouts, limit = 5) {
   const matches = [];
 
-  for (const workout of workouts) {
+  for (const workout of actualWorkouts(workouts)) {
     if (["planned", "in_progress", "skipped"].includes(workout.sessionStatus)) continue;
     const item = workout.items?.find((entry) => entry.exerciseId === exerciseId);
     if (item && (item.sets || []).some(set => set.completed)) {
@@ -59,7 +60,7 @@ export function formatSetSummary(item) {
   }
 
   if (item.type === "time") {
-    return completedSets.map((set) => `${set.durationSeconds || item.targetSeconds || 0}秒`).join(" / ");
+    return completedSets.map((set) => set.durationSeconds == null ? "秒数不明" : `${set.durationSeconds}秒`).join(" / ");
   }
 
   const weights = completedSets.map((set) => Number(set.weight) || 0);
@@ -70,11 +71,11 @@ export function formatSetSummary(item) {
     return `${formatWeight(weights[0])}kg × ${reps}`;
   }
   if (sameWeight) {
-    return `自重 × ${reps}`;
+    return `${item.weightMode === "none" ? "外部重量なし" : "0kg（定義は記録参照）"} × ${reps}`;
   }
 
   return completedSets
-    .map((set) => `${Number(set.weight) > 0 ? `${formatWeight(set.weight)}kg` : "自重"}×${set.reps || 0}`)
+    .map((set) => `${formatWeight(set.weight ?? 0)}kg×${set.reps || 0}`)
     .join(" / ");
 }
 
@@ -238,7 +239,7 @@ function varySelectedExercises(selected, candidates, workouts, nonce, intensity,
 }
 
 export function generatePlan({ intensity, equipment, exercises, workouts, nonce = Date.now(), previousPlan = null }) {
-  workouts = workouts.filter(workout => !["planned", "in_progress", "skipped"].includes(workout.sessionStatus));
+  workouts = actualWorkouts(workouts);
   const config = INTENSITIES[intensity] || INTENSITIES.normal;
   const candidates = exercises.filter((exercise) => (
     isExerciseAvailable(exercise, equipment) && exercise.intensities.includes(config.id)
@@ -300,6 +301,7 @@ export function generatePlan({ intensity, equipment, exercises, workouts, nonce 
 }
 
 export function replacePlanItem({ plan, itemIndex, equipment, exercises, workouts }) {
+  workouts = actualWorkouts(workouts);
   const current = plan.items[itemIndex];
   if (!current) {
     return null;

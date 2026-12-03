@@ -6,10 +6,47 @@
     "start": null,
     "end": null
   },
-  "workoutCount": 1,
-  "exerciseCount": 1,
-  "setCount": 2,
+  "workoutCount": 2,
+  "exerciseCount": 3,
+  "setCount": 4,
+  "sessionCount": 3,
+  "uniqueExerciseCount": 2,
   "sessions": [
+    {
+      "sessionId": "sample-legacy",
+      "startedAt": null,
+      "completedAt": "2026-12-01T10:00:00Z",
+      "sessionStatus": "unknown",
+      "conditionScore": null,
+      "dayType": null,
+      "sessionRpe": null,
+      "updatedAt": null,
+      "sessionDurationSeconds": null,
+      "date": "2026-12-01",
+      "intensity": "normal",
+      "items": [
+        {
+          "itemId": "sample-legacy:item:0",
+          "exerciseId": "dumbbell-curl",
+          "exerciseName": "ダンベルカール",
+          "plannedSets": 3,
+          "completedSets": 1,
+          "rir": null,
+          "memo": null,
+          "conditions": null,
+          "weightMode": "unknown",
+          "repMode": "unknown",
+          "equipment": [
+            "dumbbell"
+          ],
+          "equipmentSnapshot": null,
+          "equipmentCount": null,
+          "tubeId": null,
+          "tubeName": null,
+          "tubeResistance": null
+        }
+      ]
+    },
     {
       "sessionId": "sample-partial",
       "startedAt": "2026-12-02T04:45:12.000Z",
@@ -24,7 +61,7 @@
       "intensity": "normal",
       "items": [
         {
-          "itemId": "sample-item",
+          "itemId": "sample-curl",
           "exerciseId": "dumbbell-curl",
           "exerciseName": "ダンベルカール",
           "plannedSets": 3,
@@ -33,7 +70,49 @@
           "memo": "架空のレビュー用データ",
           "conditions": "立位",
           "weightMode": "per_hand",
-          "repMode": "per_side"
+          "repMode": "per_side",
+          "equipment": [
+            "可変式ダンベルA ×2"
+          ],
+          "equipmentSnapshot": [
+            {
+              "id": "dumbbell",
+              "name": "可変式ダンベルA ×2",
+              "equipmentType": "dumbbell-adjustable-light",
+              "description": "最大10kg"
+            }
+          ],
+          "equipmentCount": 2,
+          "tubeId": null,
+          "tubeName": null,
+          "tubeResistance": null
+        },
+        {
+          "itemId": "sample-tube",
+          "exerciseId": "tube-row",
+          "exerciseName": "チューブロー",
+          "plannedSets": 2,
+          "completedSets": 1,
+          "rir": null,
+          "memo": "",
+          "conditions": "",
+          "weightMode": "none",
+          "repMode": "total",
+          "equipment": [
+            "帯状ゴムチューブ"
+          ],
+          "equipmentSnapshot": [
+            {
+              "id": "tube",
+              "name": "帯状ゴムチューブ",
+              "equipmentType": "flat-resistance-band",
+              "description": "約16cm × 125cm"
+            }
+          ],
+          "equipmentCount": 1,
+          "tubeId": "home-band-yellow",
+          "tubeName": "帯状ゴムチューブ",
+          "tubeResistance": "軽負荷・黄色（kg換算なし）"
         }
       ]
     },
@@ -49,10 +128,73 @@
       "sessionDurationSeconds": null,
       "date": "2026-12-03",
       "intensity": "light",
-      "items": []
+      "items": [
+        {
+          "itemId": "sample-skipped-item",
+          "exerciseId": "dumbbell-curl",
+          "exerciseName": "ダンベルカール",
+          "plannedSets": 3,
+          "completedSets": 0,
+          "rir": null,
+          "memo": null,
+          "conditions": null,
+          "weightMode": "unknown",
+          "repMode": "unknown",
+          "equipment": [
+            "dumbbell"
+          ],
+          "equipmentSnapshot": null,
+          "equipmentCount": null,
+          "tubeId": null,
+          "tubeName": null,
+          "tubeResistance": null
+        }
+      ]
     }
   ],
   "records": [
+    {
+      "sessionId": "sample-legacy",
+      "startedAt": null,
+      "completedAt": "2026-12-01T10:00:00Z",
+      "sessionStatus": "unknown",
+      "conditionScore": null,
+      "dayType": null,
+      "sessionRpe": null,
+      "updatedAt": null,
+      "sessionDurationSeconds": null,
+      "itemId": "sample-legacy:item:0",
+      "setId": "sample-legacy:item:0:set:0",
+      "setUpdatedAt": null,
+      "plannedSets": 3,
+      "weightMode": "unknown",
+      "repMode": "unknown",
+      "rir": null,
+      "memo": null,
+      "conditions": null,
+      "workoutId": "sample-legacy",
+      "date": "2026-12-01",
+      "intensity": "普通",
+      "exerciseId": "dumbbell-curl",
+      "exerciseNumber": 1,
+      "exerciseName": "ダンベルカール",
+      "muscleGroup": "腕",
+      "equipment": [
+        "dumbbell"
+      ],
+      "equipmentSnapshot": null,
+      "equipmentCount": null,
+      "tubeId": null,
+      "tubeName": null,
+      "tubeResistance": null,
+      "type": "回数",
+      "setNumber": 1,
+      "weightKg": 5,
+      "reps": 8,
+      "durationSeconds": null,
+      "restSeconds": 60,
+      "completedSets": 1
+    },
     {
       "sessionId": "sample-partial",
       "startedAt": "2026-12-02T04:45:12.000Z",
@@ -63,7 +205,7 @@
       "sessionRpe": 6,
       "updatedAt": "2026-12-02T05:15:12.000Z",
       "sessionDurationSeconds": 1800,
-      "itemId": "sample-item",
+      "itemId": "sample-curl",
       "setId": "sample-set-1",
       "setUpdatedAt": null,
       "plannedSets": 3,
@@ -80,8 +222,20 @@
       "exerciseName": "ダンベルカール",
       "muscleGroup": "腕",
       "equipment": [
-        "可変式ダンベルA"
+        "可変式ダンベルA ×2"
       ],
+      "equipmentSnapshot": [
+        {
+          "id": "dumbbell",
+          "name": "可変式ダンベルA ×2",
+          "equipmentType": "dumbbell-adjustable-light",
+          "description": "最大10kg"
+        }
+      ],
+      "equipmentCount": 2,
+      "tubeId": null,
+      "tubeName": null,
+      "tubeResistance": null,
       "type": "回数",
       "setNumber": 1,
       "weightKg": 7.5,
@@ -100,7 +254,7 @@
       "sessionRpe": 6,
       "updatedAt": "2026-12-02T05:15:12.000Z",
       "sessionDurationSeconds": 1800,
-      "itemId": "sample-item",
+      "itemId": "sample-curl",
       "setId": "sample-set-2",
       "setUpdatedAt": null,
       "plannedSets": 3,
@@ -117,8 +271,20 @@
       "exerciseName": "ダンベルカール",
       "muscleGroup": "腕",
       "equipment": [
-        "可変式ダンベルA"
+        "可変式ダンベルA ×2"
       ],
+      "equipmentSnapshot": [
+        {
+          "id": "dumbbell",
+          "name": "可変式ダンベルA ×2",
+          "equipmentType": "dumbbell-adjustable-light",
+          "description": "最大10kg"
+        }
+      ],
+      "equipmentCount": 2,
+      "tubeId": null,
+      "tubeName": null,
+      "tubeResistance": null,
       "type": "回数",
       "setNumber": 2,
       "weightKg": 7.5,
@@ -126,6 +292,55 @@
       "durationSeconds": null,
       "restSeconds": 60,
       "completedSets": 2
+    },
+    {
+      "sessionId": "sample-partial",
+      "startedAt": "2026-12-02T04:45:12.000Z",
+      "completedAt": "2026-12-02T05:15:12.000Z",
+      "sessionStatus": "partial",
+      "conditionScore": 3,
+      "dayType": "post_night_shift",
+      "sessionRpe": 6,
+      "updatedAt": "2026-12-02T05:15:12.000Z",
+      "sessionDurationSeconds": 1800,
+      "itemId": "sample-tube",
+      "setId": "sample-tube-set-1",
+      "setUpdatedAt": null,
+      "plannedSets": 2,
+      "weightMode": "none",
+      "repMode": "total",
+      "rir": null,
+      "memo": "",
+      "conditions": "",
+      "workoutId": "sample-partial",
+      "date": "2026-12-02",
+      "intensity": "普通",
+      "exerciseId": "tube-row",
+      "exerciseNumber": 2,
+      "exerciseName": "チューブロー",
+      "muscleGroup": "背中",
+      "equipment": [
+        "帯状ゴムチューブ"
+      ],
+      "equipmentSnapshot": [
+        {
+          "id": "tube",
+          "name": "帯状ゴムチューブ",
+          "equipmentType": "flat-resistance-band",
+          "description": "約16cm × 125cm"
+        }
+      ],
+      "equipmentCount": 1,
+      "tubeId": "home-band-yellow",
+      "tubeName": "帯状ゴムチューブ",
+      "tubeResistance": "軽負荷・黄色（kg換算なし）",
+      "type": "回数",
+      "setNumber": 1,
+      "weightKg": 0,
+      "reps": 15,
+      "durationSeconds": null,
+      "restSeconds": 45,
+      "completedSets": 1
     }
   ]
 }

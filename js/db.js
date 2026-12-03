@@ -207,6 +207,7 @@ export async function saveAppState(key, value) {
 }
 
 export async function dumpDatabase() {
+  await sessionWrites;
   const [settings, equipment, exercises, workouts, appState] = await Promise.all(
     STORES.map((storeName) => getAll(storeName)),
   );
@@ -214,7 +215,26 @@ export async function dumpDatabase() {
   return { settings, equipment, exercises, workouts, appState };
 }
 
+// Serialize caller snapshots and update live/history copies in one transaction.
+let sessionWrites = Promise.resolve();
+export function persistSession(workout, finished = false) {
+  const snapshot = structuredClone(workout);
+  const write = sessionWrites.then(async () => {
+    const database = await openDatabase();
+    const tx = database.transaction(["workouts", "appState"], "readwrite");
+    tx.objectStore("workouts").put(snapshot);
+    if (finished) {
+      tx.objectStore("appState").delete("activeWorkout");
+      tx.objectStore("appState").delete("draftPlan");
+    } else tx.objectStore("appState").put({ key: "activeWorkout", value: snapshot });
+    await transactionToPromise(tx);
+  });
+  sessionWrites = write.catch(() => {});
+  return write;
+}
+
 export async function replaceDatabase(data) {
+  await sessionWrites;
   const database = await openDatabase();
   const transaction = database.transaction(STORES, "readwrite");
 

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { historyRange, selectHistory, historyFile } from "../js/history-export.js";
+import { readFileSync } from "node:fs";
+import { sampleWorkouts, sampleNow } from "./fixtures/health-workouts.mjs";
 
 const now = new Date(2026, 10, 12, 12);
 const equipment = [{ id: "dumbbell", name: "ダンベル" }];
@@ -9,6 +11,12 @@ const item = { exerciseId: "curl", name: 'カール,"左右"\n交互', muscleGro
   sets: [{ completed: true, weight: 7.5, reps: 10 }, { completed: false, weight: 7.5, reps: 9 },
     { completed: true, weight: 5, reps: 8 }] };
 const workout = (date) => ({ id: `workout-${date}`, date, intensity: "normal", completedAt: `${date}T23:00:00Z`, items: [item] });
+
+test("published sample matches the exporter and unknown dates are not invented", () => {
+  const expected=JSON.parse(readFileSync(new URL("../samples/workout-history-health.sample.json",import.meta.url),"utf8"));
+  assert.deepEqual(JSON.parse(historyFile(selectHistory(sampleWorkouts,[],{period:"all"}),"json",sampleNow).content),expected);
+  assert.equal(selectHistory([{id:"unknown",completedAt:null}],[],{period:"all"}).sessions.length,0);
+});
 
 test("inclusive ranges use calendar days and reject invalid custom dates", () => {
   assert.deepEqual(historyRange({ period: "30" }, now), { start: "2026-10-14", end: "2026-11-12", error: "" });
@@ -26,7 +34,8 @@ test("completed sets retain actual weights, original set numbers, and no source 
   const original = JSON.stringify(workouts);
   const selection = selectHistory(workouts, equipment, { period: "all" }, now);
   assert.deepEqual(selection.rows.map((row) => [row.setNumber, row.weightKg, row.reps, row.completedSets]), [[1, 7.5, 10, 2], [3, 5, 8, 2]]);
-  assert.deepEqual(selection.rows[0].equipment, ["ダンベル", "deleted-equipment"]);
+  assert.deepEqual(selection.rows[0].equipment, ["dumbbell", "deleted-equipment"]);
+  assert.equal(selection.rows[0].equipmentSnapshot, null);
   assert.equal(selection.rows[0].date, "2026-11-12");
   assert.equal(JSON.stringify(workouts), original);
 });

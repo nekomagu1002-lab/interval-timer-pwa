@@ -27,16 +27,26 @@ export function historyRange(options, now = new Date()) {
 
 function workoutDay(workout) {
   if (validDay(workout.date)) return workout.date;
+  if (!workout.startedAt && !workout.completedAt) return "";
   const date = new Date(workout.startedAt || workout.completedAt);
   return Number.isNaN(date.getTime()) ? "" : localDay(date);
 }
 
 // A row represents an actually completed set, never a planned or unfinished set.
+function equipmentInfo(item) {
+  // Never reinterpret old records using today's master names or resistance.
+  const snapshot = item.equipmentSnapshot ?? null;
+  return { equipment: snapshot ? snapshot.map(e => e.name) : [...(item.equipment || [])],
+    equipmentSnapshot: snapshot ? structuredClone(snapshot) : null,
+    equipmentCount: optionalNumber(item.equipmentCount, 0, 99),
+    tubeId: item.tubeId ?? null, tubeName: item.tubeName ?? null, tubeResistance: item.tubeResistance ?? null };
+}
+
 export function selectHistory(workouts, equipment, options, now = new Date()) {
   const range = historyRange(options, now);
-  const result = { range, rows: [], sessions: [], workoutCount: 0, exerciseCount: 0 };
+  const result = { range, rows: [], sessions: [], workoutCount: 0, exerciseCount: 0, uniqueExerciseCount: 0 };
   if (range.error) return result;
-  const names = new Map(equipment.map((item) => [item.id, item.name]));
+  const exerciseIds = new Set();
   const ordered = workouts.map((workout) => ({ workout, date: workoutDay(workout) }))
     .filter(({ date }) => date
       && (!range.start || date >= range.start) && (!range.end || date <= range.end))
@@ -49,6 +59,7 @@ export function selectHistory(workouts, equipment, options, now = new Date()) {
         completedSets: (item.sets || []).filter(set => set.completed).length,
         rir: optionalNumber(item.rir, 0, 10), memo: item.memo ?? null, conditions: item.conditions ?? null,
         weightMode: item.weightMode ?? "unknown", repMode: item.repMode ?? "unknown",
+        ...equipmentInfo(item),
       })) };
     result.sessions.push(session);
     if (!workout.completedAt || ["planned", "in_progress", "skipped"].includes(workout.sessionStatus)) continue;
@@ -58,6 +69,7 @@ export function selectHistory(workouts, equipment, options, now = new Date()) {
       if (!completed.length) continue;
       recorded = true;
       result.exerciseCount += 1;
+      if (item.exerciseId) exerciseIds.add(item.exerciseId);
       (item.sets || []).forEach((set, index) => {
         if (!set.completed) return;
         result.rows.push({
@@ -70,7 +82,7 @@ export function selectHistory(workouts, equipment, options, now = new Date()) {
           workoutId: workout.id, date, intensity: INTENSITIES[workout.intensity]?.label || workout.intensity || "",
           exerciseId: item.exerciseId || "", exerciseNumber: itemIndex + 1, exerciseName: item.name || "",
           muscleGroup: MUSCLE_GROUPS[item.muscleGroup]?.label || item.muscleGroup || "",
-          equipment: (item.equipment || []).map((id) => names.get(id) || id),
+          ...equipmentInfo(item),
           type: item.type === "time" ? "時間" : "回数", setNumber: index + 1,
           weightKg: set.weightKg ?? set.weight ?? null, reps: item.type === "time" ? null : (set.reps ?? null),
           durationSeconds: item.type === "time" ? (set.durationSeconds ?? null) : null,
@@ -80,6 +92,7 @@ export function selectHistory(workouts, equipment, options, now = new Date()) {
     }
     if (recorded) result.workoutCount += 1;
   }
+  result.uniqueExerciseCount = exerciseIds.size;
   return result;
 }
 
@@ -88,6 +101,7 @@ const columns = [
   ["セッション経過秒数", "sessionDurationSeconds"], ["体調(1-5)", "conditionScore"], ["勤務区分", "dayType"],
   ["全体のきつさ(1-10)", "sessionRpe"], ["予定セット数", "plannedSets"], ["最終セット余力(RIR)", "rir"],
   ["重量定義", "weightMode"], ["回数定義", "repMode"], ["メモ", "memo"], ["実施条件", "conditions"],
+  ["使用器具個数", "equipmentCount"], ["チューブID", "tubeId"], ["チューブ名称", "tubeName"], ["チューブ強度（kg換算なし）", "tubeResistance"],
   ["セットID", "setId"], ["更新日時", "updatedAt"],
   ["実施日", "date"], ["強度", "intensity"], ["種目名", "exerciseName"], ["対象部位", "muscleGroup"],
   ["使用器具", "equipment"], ["記録方式", "type"], ["セット番号", "setNumber"], ["重量(kg)", "weightKg"],
@@ -116,6 +130,7 @@ export function historyFile(selection, format, now = new Date()) {
     content: JSON.stringify({ app: "my-training-workout-history", schemaVersion: 2,
       exportedAt: now.toISOString(), period: { start: range.start || null, end: range.end || null },
       workoutCount: selection.workoutCount, exerciseCount: selection.exerciseCount, setCount: rows.length,
+      sessionCount: selection.sessions.length, uniqueExerciseCount: selection.uniqueExerciseCount,
       sessions: selection.sessions, records: rows }, null, 2),
   };
 }

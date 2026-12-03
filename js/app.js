@@ -7,6 +7,7 @@ import {
   putOne,
   replaceDatabase,
   saveAppState,
+  persistSession,
 } from "./db.js";
 import {
   APP_VERSION,
@@ -25,7 +26,7 @@ import {
 } from "./generator.js";
 import { PreciseCountdown, formatDuration } from "./timer.js";
 import { selectHistory, historyFile } from "./history-export.js";
-import { beginSession, endSession, optionalNumber, DAY_TYPES, WEIGHT_MODES, REP_MODES, STATUS_LABELS } from "./records.js";
+import { beginSession, endSession, optionalNumber, DAY_TYPES, WEIGHT_MODES, REP_MODES, STATUS_LABELS, actualWorkouts, recordDefaults, reusePlannedId } from "./records.js";
 
 const VALID_ROUTES = new Set([
   "home",
@@ -58,6 +59,8 @@ const state = {
   historyExport: { period: "all", start: "", end: "", format: "csv" },
   draftPlan: null,
   activeWorkout: null,
+  startingWorkout: false,
+  savingWorkout: false,
   exerciseFilter: "all",
   sessionContext: null,
   sessionLastSecond: null,
@@ -242,9 +245,10 @@ function pageHeader(eyebrow, title, description = "") {
 
 function renderHome() {
   const enabledEquipment = state.equipment.filter((item) => item.enabled);
-  const lastWorkout = state.workouts.find(w => w.completedAt);
+  const actual = actualWorkouts(state.workouts);
+  const lastWorkout = actual[0];
   const recentGroups = [...new Set(
-    state.workouts.slice(0, 3).flatMap((workout) => workout.items?.map((item) => item.muscleGroup) || []),
+    actual.slice(0, 3).flatMap((workout) => workout.items?.map((item) => item.muscleGroup) || []),
   )].slice(0, 4);
 
   return `
@@ -406,6 +410,7 @@ function renderWorkout() {
         <div class="form-grid">
           ${recordSelect("weightMode", "重量の意味", WEIGHT_MODES, item.weightMode || "unknown", index)}
           ${recordSelect("repMode", "回数の数え方", REP_MODES, item.repMode || "unknown", index)}
+          ${equipmentRecordFields(item, index)}
           ${recordSelect("rir", "最終セット後の余力（RIR）", Object.fromEntries(Array.from({length:11},(_,i)=>[i,`${i}回`])), item.rir, index)}
           <label class="field field--wide"><span>メモ</span><input data-record="memo" data-item="${index}" maxlength="500" value="${escapeHtml(item.memo || "")}"></label>
           <label class="field field--wide"><span>実施条件（姿勢・左右など）</span><input data-record="conditions" data-item="${index}" maxlength="500" value="${escapeHtml(item.conditions || "")}"></label>
@@ -434,6 +439,17 @@ function renderWorkout() {
 
 function recordSelect(key, label, choices, value, itemIndex = null) {
   return `<label class="field"><span>${label}</span><select data-record="${key}" ${itemIndex === null ? "" : `data-item="${itemIndex}"`}><option value="">未入力</option>${Object.entries(choices).map(([id,text]) => `<option value="${id}" ${String(value) === id ? "selected" : ""}>${text}</option>`).join("")}</select></label>`;
+}
+
+function equipmentRecordFields(item, index = null) {
+  return [["equipmentCount", "実際に使う器具個数", "number"], ["tubeId", "チューブ識別ID", "text"], ["tubeName", "チューブ名称", "text"], ["tubeResistance", "チューブ強度（例：軽負荷・黄色）", "text"]].map(([key,label,type]) => `<label class="field"><span>${label}</span><input type="${type}" ${type === "number" ? 'min="0" max="99" step="1"' : 'maxlength="100"'} data-record="${key}" ${index === null ? "" : `data-item="${index}"`} value="${escapeHtml(item[key] ?? "")}"></label>`).join("");
+}
+
+function renderMasterDefaults(exercise) {
+  const defaults = recordDefaults(exercise);
+  const fields = recordSelect("weightMode", "重量の意味", WEIGHT_MODES, defaults.weightMode)
+    + recordSelect("repMode", "回数の数え方", REP_MODES, defaults.repMode) + equipmentRecordFields(defaults);
+  return `<details class="catalog-history"><summary>記録の初期値（次回開始から）</summary><div class="form-grid" data-master="${escapeHtml(exercise.id)}">${fields.replaceAll("data-record=", "data-default=")}</div><p>個数は実使用分。チューブ強度はkgに換算しません。</p></details>`;
 }
 
 function renderWeightShortcuts(item, itemIndex) {
@@ -517,7 +533,7 @@ function renderHistory() {
                 <summary>
                   <span class="history-card__date"><strong>${workout.completedAt ? formatDate(workout.completedAt) : escapeHtml(workout.date || "日付不明")}</strong><small>${workout.completedAt ? formatTime(workout.completedAt) : ""}</small></span>
                   <span class="intensity-badge intensity-badge--${workout.intensity}">${INTENSITIES[workout.intensity]?.label || "記録"}</span>
-                  <span class="history-card__summary">${STATUS_LABELS[workout.sessionStatus] || "状態不明"}・${workout.items.length}種目・${totalSets}セット</span>
+                  <span class="history-card__summary">${STATUS_LABELS[workout.sessionStatus] || "状態不明"}・実施${workout.items.filter(item => (item.sets || []).some(set => set.completed)).length}/${workout.items.length}種目・${totalSets}セット</span>
                   <span class="history-card__chevron">⌄</span>
                 </summary>
                 <div class="history-card__body">
@@ -554,6 +570,7 @@ function renderExercises() {
               <div><small>${MUSCLE_GROUPS[exercise.muscleGroup]?.label}・${exercise.type === "time" ? `${exercise.defaultSeconds}秒` : `${exercise.defaultReps}回`}・${exercise.defaultSets}セット</small><h2>${escapeHtml(exercise.name)}</h2><p>${exercise.equipment.map(equipmentName).map(escapeHtml).join("・")} / 休憩${exercise.restSeconds}秒 / ${(exercise.intensities || []).map((id) => INTENSITIES[id]?.label).filter(Boolean).join("・")} / ${exercise.apartmentSafe === true ? "集合住宅OK" : "提案対象外"}</p></div>
               <button class="toggle-button ${exercise.enabled ? "is-on" : ""}" type="button" data-action="toggle-exercise" data-id="${escapeHtml(exercise.id)}" aria-pressed="${exercise.enabled}">${exercise.enabled ? "ON" : "OFF"}</button>
               ${exercise.builtIn ? "" : `<button class="delete-button" type="button" data-action="delete-exercise" data-id="${escapeHtml(exercise.id)}" aria-label="${escapeHtml(exercise.name)}を削除">×</button>`}
+              ${renderMasterDefaults(exercise)}
               ${histories.length ? `
                 <details class="catalog-history">
                   <summary>直近${histories.length}回の記録</summary>
@@ -711,7 +728,7 @@ function renderSettings() {
         </div>
         <p id="history-export-count" aria-live="polite">${historyExportSummary()}</p>
         <button class="primary-button history-export-button" type="button" data-action="export-history" ${canExportHistory() ? "" : "disabled"}>記録を書き出す</button>
-        <p class="helper-text">1行＝1セット。直近30日・90日は今日を含み、指定期間は開始日・終了日を含みます。休憩は設定値です。</p>
+        <p class="helper-text">CSV／JSONのrecordsは終了保存した実績セットのみ。JSONのsessionsは未開始・実施中・実施せず・0セット終了も含みます。RIRは種目の最終セット後の余力です。休憩は設定値です。</p>
       </section>
 
       <section class="settings-card settings-links">
@@ -743,7 +760,8 @@ async function createPlan(intensity) {
     return;
   }
 
-  if (state.draftPlan?.sessionStatus === "planned" && !state.activeWorkout) plan.id = state.draftPlan.id;
+  const reusedId = !state.activeWorkout && reusePlannedId(state.draftPlan, plan.date);
+  if (reusedId) plan.id = reusedId;
   state.draftPlan = plan;
   plan.sessionStatus = "planned";
   plan.startedAt = null;
@@ -789,7 +807,7 @@ async function replaceExercise(index) {
 
 async function startWorkout() {
   const pressedAt = new Date();
-  if (!state.draftPlan || state.draftPlan.items.length === 0) {
+  if (state.startingWorkout || !state.draftPlan || state.draftPlan.items.length === 0) {
     return;
   }
   if (state.activeWorkout) {
@@ -797,18 +815,22 @@ async function startWorkout() {
     showToast("先に進行中のトレーニングを終了してください");
     return;
   }
-  await sound.unlock();
-  state.activeWorkout = beginSession(state.draftPlan, pressedAt);
-  await saveActiveWorkout();
+  state.startingWorkout = true;
+  try {
+    await sound.unlock();
+    state.activeWorkout = beginSession(state.draftPlan, pressedAt, state.exercises, state.equipment);
+    await saveActiveWorkout();
+  } finally {
+    state.startingWorkout = false;
+  }
   sound.play("start");
   navigate("workout");
 }
 
 async function saveActiveWorkout() {
   state.activeWorkout.updatedAt = new Date().toISOString();
-  await putOne("workouts", state.activeWorkout);
   state.workouts = [state.activeWorkout, ...state.workouts.filter(w => w.id !== state.activeWorkout.id)];
-  await saveAppState("activeWorkout", state.activeWorkout);
+  await persistSession(state.activeWorkout);
 }
 
 async function adjustRecord(button) {
@@ -955,15 +977,20 @@ async function finishWorkout() {
   }
 
   stopSessionTimer();
+  state.savingWorkout = true;
   const workout = endSession(state.activeWorkout);
-  await putOne("workouts", workout);
+  try {
+    await persistSession(workout, true);
+  } catch (error) {
+    console.warn("Workout save failed:", error);
+    showToast("保存できませんでした。再度保存してください");
+    return;
+  } finally {
+    state.savingWorkout = false;
+  }
   state.workouts = [workout, ...state.workouts.filter(w => w.id !== workout.id)];
   state.activeWorkout = null;
   state.draftPlan = null;
-  await Promise.all([
-    saveAppState("activeWorkout", null),
-    saveAppState("draftPlan", null),
-  ]);
   sound.play("complete");
   navigate("history");
   showToast("トレーニングを保存しました");
@@ -1117,7 +1144,7 @@ function historyExportSelection() {
 
 function historyExportSummary() {
   const selection = historyExportSelection();
-  return selection.range.error || `対象：${selection.workoutCount}回のトレーニング・${selection.exerciseCount}種目・${selection.rows.length}セット（JSONセッション情報 ${selection.sessions.length}件）`;
+  return selection.range.error || `実績：${selection.workoutCount}回・延べ${selection.exerciseCount}種目・${selection.rows.length}セット（ユニーク${selection.uniqueExerciseCount}種目 / JSONセッション情報 ${selection.sessions.length}件）`;
 }
 
 function canExportHistory() {
@@ -1309,6 +1336,7 @@ function updateWakeNote() {
 }
 
 document.addEventListener("click", async (event) => {
+  if (state.savingWorkout || state.startingWorkout) return;
   const routeButton = event.target.closest("[data-route]");
   if (routeButton) {
     navigate(routeButton.dataset.route);
@@ -1395,14 +1423,24 @@ document.addEventListener("submit", async (event) => {
   }
 });
 
-document.addEventListener("change", async (event) => {
+async function handleRecordInput(event) {
+  if (state.savingWorkout) return;
+  const defaultKey = event.target.dataset.default;
+  if (defaultKey) {
+    const exercise = state.exercises.find(e => e.id === event.target.closest("[data-master]")?.dataset.master);
+    if (!exercise) return;
+    exercise.recordDefaults = { ...recordDefaults(exercise), [defaultKey]: recordInputValue(defaultKey, event.target.value) };
+    await putOne("exercises", exercise);
+    return;
+  }
   const key = event.target.dataset.record;
   if (key && state.activeWorkout) {
     const itemIndex = event.target.dataset.item;
     const target = itemIndex === undefined ? state.activeWorkout : state.activeWorkout.items[Number(itemIndex)];
     const value = event.target.value;
     if (!target) return;
-    if (key === "rir") target.rir = optionalNumber(value, 0, 10);
+    if (["equipmentCount", "tubeId", "tubeName", "tubeResistance"].includes(key)) target[key] = recordInputValue(key, value);
+    else if (key === "rir") target.rir = optionalNumber(value, 0, 10);
     else if (key === "conditionScore") target.conditionScore = optionalNumber(value, 1, 5);
     else if (key === "sessionRpe") target.sessionRpe = optionalNumber(value, 1, 10);
     else if (key === "dayType") target.dayType = Object.hasOwn(DAY_TYPES, value) ? value : null;
@@ -1429,6 +1467,23 @@ document.addEventListener("change", async (event) => {
   if (error) {
     error.hidden = true;
   }
+}
+
+function recordInputValue(key, value) {
+  if (key === "equipmentCount") return optionalNumber(value, 0, 99);
+  if (key === "weightMode") return Object.hasOwn(WEIGHT_MODES, value) ? value : "unknown";
+  if (key === "repMode") return Object.hasOwn(REP_MODES, value) ? value : "unknown";
+  return value.trim().slice(0,100) || null;
+}
+function saveRecordInput(event) {
+  void handleRecordInput(event).catch(error => {
+    console.warn("Record input save failed:", error);
+    showToast("入力を端末へ保存できませんでした。再入力または終了保存を試してください");
+  });
+}
+document.addEventListener("change", saveRecordInput);
+document.addEventListener("input", event => {
+  if (event.target.matches('input[data-record], input[data-default]')) saveRecordInput(event);
 });
 
 elements.importFile.addEventListener("change", () => {
