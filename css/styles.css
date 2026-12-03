@@ -665,6 +665,7 @@ summary:focus-visible {
 .primary-button,
 .secondary-button,
 .finish-button {
+  scroll-margin-block: 180px;
   min-height: 52px;
   padding: 0 18px;
   border-radius: 15px;
@@ -1001,6 +1002,8 @@ button:disabled {
   background: transparent;
   color: var(--accent);
 }
+
+.workout-view { padding-bottom: 100px; }
 
 .session-timer {
   position: fixed;
@@ -1558,6 +1561,7 @@ button:disabled {
 .about-card p { margin: 9px 0 0; color: var(--muted-2); font-size: 0.62rem; line-height: 1.55; }
 
 .toast {
+  pointer-events: none;
   position: fixed;
   z-index: 100;
   right: 20px;

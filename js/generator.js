@@ -34,8 +34,9 @@ export function getExerciseHistory(exerciseId, workouts, limit = 5) {
   const matches = [];
 
   for (const workout of workouts) {
+    if (["planned", "in_progress", "skipped"].includes(workout.sessionStatus)) continue;
     const item = workout.items?.find((entry) => entry.exerciseId === exerciseId);
-    if (item) {
+    if (item && (item.sets || []).some(set => set.completed)) {
       matches.push({
         workoutId: workout.id,
         completedAt: workout.completedAt,
@@ -237,6 +238,7 @@ function varySelectedExercises(selected, candidates, workouts, nonce, intensity,
 }
 
 export function generatePlan({ intensity, equipment, exercises, workouts, nonce = Date.now(), previousPlan = null }) {
+  workouts = workouts.filter(workout => !["planned", "in_progress", "skipped"].includes(workout.sessionStatus));
   const config = INTENSITIES[intensity] || INTENSITIES.normal;
   const candidates = exercises.filter((exercise) => (
     isExerciseAvailable(exercise, equipment) && exercise.intensities.includes(config.id)
