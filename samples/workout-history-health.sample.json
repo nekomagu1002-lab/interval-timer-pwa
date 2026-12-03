@@ -1,0 +1,131 @@
+{
+  "app": "my-training-workout-history",
+  "schemaVersion": 2,
+  "exportedAt": "2026-12-03T03:00:00.000Z",
+  "period": {
+    "start": null,
+    "end": null
+  },
+  "workoutCount": 1,
+  "exerciseCount": 1,
+  "setCount": 2,
+  "sessions": [
+    {
+      "sessionId": "sample-partial",
+      "startedAt": "2026-12-02T04:45:12.000Z",
+      "completedAt": "2026-12-02T05:15:12.000Z",
+      "sessionStatus": "partial",
+      "conditionScore": 3,
+      "dayType": "post_night_shift",
+      "sessionRpe": 6,
+      "updatedAt": "2026-12-02T05:15:12.000Z",
+      "sessionDurationSeconds": 1800,
+      "date": "2026-12-02",
+      "intensity": "normal",
+      "items": [
+        {
+          "itemId": "sample-item",
+          "exerciseId": "dumbbell-curl",
+          "exerciseName": "ダンベルカール",
+          "plannedSets": 3,
+          "completedSets": 2,
+          "rir": 0,
+          "memo": "架空のレビュー用データ",
+          "conditions": "立位",
+          "weightMode": "per_hand",
+          "repMode": "per_side"
+        }
+      ]
+    },
+    {
+      "sessionId": "sample-skipped",
+      "startedAt": null,
+      "completedAt": null,
+      "sessionStatus": "skipped",
+      "conditionScore": null,
+      "dayType": null,
+      "sessionRpe": null,
+      "updatedAt": "2026-12-03T01:00:00.000Z",
+      "sessionDurationSeconds": null,
+      "date": "2026-12-03",
+      "intensity": "light",
+      "items": []
+    }
+  ],
+  "records": [
+    {
+      "sessionId": "sample-partial",
+      "startedAt": "2026-12-02T04:45:12.000Z",
+      "completedAt": "2026-12-02T05:15:12.000Z",
+      "sessionStatus": "partial",
+      "conditionScore": 3,
+      "dayType": "post_night_shift",
+      "sessionRpe": 6,
+      "updatedAt": "2026-12-02T05:15:12.000Z",
+      "sessionDurationSeconds": 1800,
+      "itemId": "sample-item",
+      "setId": "sample-set-1",
+      "setUpdatedAt": null,
+      "plannedSets": 3,
+      "weightMode": "per_hand",
+      "repMode": "per_side",
+      "rir": 0,
+      "memo": "架空のレビュー用データ",
+      "conditions": "立位",
+      "workoutId": "sample-partial",
+      "date": "2026-12-02",
+      "intensity": "普通",
+      "exerciseId": "dumbbell-curl",
+      "exerciseNumber": 1,
+      "exerciseName": "ダンベルカール",
+      "muscleGroup": "腕",
+      "equipment": [
+        "可変式ダンベルA"
+      ],
+      "type": "回数",
+      "setNumber": 1,
+      "weightKg": 7.5,
+      "reps": 10,
+      "durationSeconds": null,
+      "restSeconds": 60,
+      "completedSets": 2
+    },
+    {
+      "sessionId": "sample-partial",
+      "startedAt": "2026-12-02T04:45:12.000Z",
+      "completedAt": "2026-12-02T05:15:12.000Z",
+      "sessionStatus": "partial",
+      "conditionScore": 3,
+      "dayType": "post_night_shift",
+      "sessionRpe": 6,
+      "updatedAt": "2026-12-02T05:15:12.000Z",
+      "sessionDurationSeconds": 1800,
+      "itemId": "sample-item",
+      "setId": "sample-set-2",
+      "setUpdatedAt": null,
+      "plannedSets": 3,
+      "weightMode": "per_hand",
+      "repMode": "per_side",
+      "rir": 0,
+      "memo": "架空のレビュー用データ",
+      "conditions": "立位",
+      "workoutId": "sample-partial",
+      "date": "2026-12-02",
+      "intensity": "普通",
+      "exerciseId": "dumbbell-curl",
+      "exerciseNumber": 1,
+      "exerciseName": "ダンベルカール",
+      "muscleGroup": "腕",
+      "equipment": [
+        "可変式ダンベルA"
+      ],
+      "type": "回数",
+      "setNumber": 2,
+      "weightKg": 7.5,
+      "reps": 8,
+      "durationSeconds": null,
+      "restSeconds": 60,
+      "completedSets": 2
+    }
+  ]
+}
