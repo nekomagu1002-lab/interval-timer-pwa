@@ -1,11 +1,13 @@
 # 筋トレ支援PWA
 
+同期記録（2026-12-11）：開発元統合 c4a62b876f3bb791160867bf62afbb8d145b4262 ／ 公開用レビュー済み実装 de15253c7037c4a94019ee6076831f7c09ec882e。アプリコードとテストは同一内容。READMEのリポジトリ案内、AGENTS.md、.gitignoreは配置先固有です。
+
 <!-- repository-role:start -->
 > 公開配信用リポジトリです。今後の開発は [app-lab/projects/interval-timer-pwa/](https://github.com/nekomagu1002-lab/app-lab/tree/main/projects/interval-timer-pwa)（非公開・アクセス権が必要）で行います。
 >
 > [アプリを開く](https://nekomagu1002-lab.github.io/interval-timer-pwa/) · [公開中のソース](https://github.com/nekomagu1002-lab/interval-timer-pwa/tree/main)
 >
-> 開発先と公開版は自動同期していません。健康管理向け記録拡張は現在このリポジトリの作業ブランチでレビュー中です。app-lab側の古いコードを一括上書きしないでください。[差分整理と一本化の同期手順](docs/SYNC.md)を参照してください。main／Pagesへの反映はレビュー後に別途行います。
+> 開発の正本はapp-labです。レビュー済みの健康管理向け記録拡張を2026-12-11に統合・公開承認しました。公開版への同期は自動ではありません。[差分整理と同期手順](docs/SYNC.md)を参照してください。
 <!-- repository-role:end -->
 
 
